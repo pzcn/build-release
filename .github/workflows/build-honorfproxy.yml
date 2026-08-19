@@ -1,0 +1,39 @@
+name: Build HonorFProxy EXE
+
+on:
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Download exact source
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/paszia1998-design/HonorFproxy/main/honor_proxy_app.py" -OutFile "honor_proxy_app.py"
+      - name: Verify source hash
+        shell: pwsh
+        run: |
+          $h = git hash-object honor_proxy_app.py
+          if ($h -ne "808c9f65ac6c7ae77ee84593ceb540bc3f2ad977") { throw "Source hash mismatch: $h" }
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install cryptography pyinstaller
+      - name: Build EXE
+        shell: pwsh
+        run: |
+          pyinstaller --onefile --noconsole --name "HonorFProxy" honor_proxy_app.py
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HonorFProxy-Windows-x64
+          path: dist/HonorFProxy.exe
+          if-no-files-found: error
